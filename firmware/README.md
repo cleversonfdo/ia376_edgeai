@@ -1,41 +1,41 @@
-# Firmware do nó L1 (ESP-IDF ≥ 5.1)
+# L1 node firmware (ESP-IDF ≥ 5.1; tested with 6.0.2)
 
-Um único projeto (`edge_node/`) para as duas placas:
+A single project (`edge_node/`) for both boards:
 
-| Placa | Alvo | Máquina | Barramento de sensor | Logs |
+| Board | Target | Machine | Sensor bus | Logs |
 |---|---|---|---|---|
-| ESP32 DevKit V1 (CH9102X) | `esp32` | m1 | UART0 a 2 Mbaud (mesmo cabo) | só avisos, na mesma UART |
-| ESP32-S3 N16R8 | `esp32s3` | m2 | USB nativa (conector **USB**) | conector **COM**, 115200 |
+| ESP32 DevKit V1 (CH9102X) | `esp32` | m1 | UART0 at 2 Mbaud (same cable) | warnings only, on the same UART |
+| ESP32-S3 N16R8 | `esp32s3` | m2 | native USB (**USB** connector) | **COM** connector, 115200 |
 
-## Organização
+## Layout
 
 ```
 edge_node/main/
-  core/            C++ portável (sem IDF), testado no PC contra o Python
-    rfft.*         FFT real (Hann, N/2 complexa + separação), 48 kB p/ N=8192
-    features.*     31 features (porte de sim/features.py); áudio em fluxo
-    detector.*     linha de base + EMA + z + persistência + ISO 20816
-    payload.hpp    mensagem binária de 168 B (= common/payload.py)
-  sensor_link.*    protocolo do barramento emulado (= sim/protocol.py)
-  net.*            Wi-Fi, MQTT, LWT, config retida
-  ml_model.*       TFLite Micro int8 (opcional, CONFIG_EDGE_USE_MODEL)
-  main.cpp         ciclo principal
-edge_node/test/    testes de equivalência no PC
+  core/            portable C++ (no IDF), tested on the PC against Python
+    rfft.*         real FFT (Hann, N/2 complex + split), 48 kB for N=8192
+    features.*     31 features (port of sim/features.py); streaming audio
+    detector.*     baseline + EMA + z + persistence + ISO 20816
+    payload.hpp    168-byte binary message (= common/payload.py)
+  sensor_link.*    emulated sensor-bus protocol (= sim/protocol.py)
+  net.*            Wi-Fi, MQTT, LWT, retained config
+  ml_model.*       TFLite Micro int8 (optional, CONFIG_EDGE_USE_MODEL)
+  main.cpp         main loop
+edge_node/test/    equivalence tests on the PC
 ```
 
-## Testes no PC (sem placa)
+## Tests on the PC (no board)
 
-Na raiz do projeto:
+From the project root:
 
 ```bash
-# features + detector: C++ x Python em 43 janelas (saudável, carga, falhas, parado)
+# features + detector: C++ vs Python on 43 windows (healthy, load, faults, stopped)
 python firmware/edge_node/test/make_vectors.py /tmp/vec
 g++ -O2 -std=c++17 -Ifirmware/edge_node/main/core firmware/edge_node/test/test_core.cpp \
     firmware/edge_node/main/core/*.cpp -o /tmp/vec/test_core
 /tmp/vec/test_core /tmp/vec/vectors.bin /tmp/vec/out.csv
 python firmware/edge_node/test/compare.py /tmp/vec/ref.csv /tmp/vec/out.csv
 
-# parser do barramento: fluxo do feeder com lixo entre janelas
+# bus parser: feeder stream with garbage between windows
 python firmware/edge_node/test/make_stream.py /tmp/vec
 g++ -O2 -std=c++17 -Ifirmware/edge_node/main -Ifirmware/edge_node/main/core \
     firmware/edge_node/test/test_link.cpp firmware/edge_node/main/sensor_link.cpp \
@@ -43,56 +43,57 @@ g++ -O2 -std=c++17 -Ifirmware/edge_node/main -Ifirmware/edge_node/main/core \
 /tmp/vec/test_link /tmp/vec/stream.bin /tmp/vec/link_out.csv
 ```
 
-Resultado esperado: erro relativo máximo ~1e-6 nas features, estados e zonas 100% iguais.
+Expected result: maximum relative error ~1e-6 on the features; states and zones 100% identical.
 
-## Compilar e gravar
+## Build and flash
 
 ```bash
 cd firmware/edge_node
 # M1 — DevKit V1
 idf.py set-target esp32
-idf.py menuconfig        # "Nó de borda IA376": SSID, senha, IP do broker
+idf.py menuconfig        # "Nó de borda IA376": SSID, password, broker IP
 idf.py build flash -p /dev/serial/by-id/<CH9102X>
-# M2 — S3 (outra pasta de build para não refazer o set-target)
+# M2 — S3 (separate build folder, so set-target is not redone)
 idf.py -B build_s3 -D SDKCONFIG=sdkconfig.s3 set-target esp32s3
 idf.py -B build_s3 -D SDKCONFIG=sdkconfig.s3 menuconfig
-idf.py -B build_s3 -D SDKCONFIG=sdkconfig.s3 build flash -p /dev/serial/by-id/<porta COM do S3>
+idf.py -B build_s3 -D SDKCONFIG=sdkconfig.s3 build flash -p /dev/serial/by-id/<S3 COM port>
 ```
 
-`set-target` aplica `sdkconfig.defaults` + `sdkconfig.defaults.<alvo>`
-(máquina, barramento, flash, PSRAM). Depois de gravar, **feche o monitor**:
-a porta de dados precisa ficar livre para o feeder.
+`set-target` applies `sdkconfig.defaults` + `sdkconfig.defaults.<target>`
+(machine, bus, flash, PSRAM). The resulting `sdkconfig` files hold your Wi-Fi
+credentials and are not versioned. After flashing, **close the monitor**: the
+data port must be free for the feeder.
 
 ```bash
 python -m sim.feeder --scenario sim/scenarios/demo.json \
   --ep m1=serial:/dev/serial/by-id/<CH9102X>:2000000 \
-  --ep m2=serial:/dev/serial/by-id/<USB_JTAG do S3>:2000000
+  --ep m2=serial:/dev/serial/by-id/<S3 USB_JTAG>:2000000
 ```
 
-No S3 os logs saem pelo conector COM (`idf.py -B build_s3 -D SDKCONFIG=sdkconfig.s3 monitor`)
-enquanto o feeder usa o conector USB.
+On the S3, logs go out through the COM connector (`idf.py -B build_s3 -D SDKCONFIG=sdkconfig.s3 monitor`)
+while the feeder uses the USB connector.
 
-## Medições que o firmware já publica
+## Measurements the firmware publishes
 
-| Onde | Campo | O que mede |
+| Where | Field | What it measures |
 |---|---|---|
-| features | `t_feat_us` | extração + detector + Welch do áudio em fluxo |
-| features | `t_infer_us` | inferência int8 |
-| features | `t_acq_end_ms`, `t_pub_ms` | carimbos no relógio do PC (vêm no WIN_START; dispensa SNTP) → latência até o fog |
-| status | `heap`, `heap_min` | memória livre atual e mínima |
-| status | `cpu_load` | (t_feat + t_infer) / período do ciclo |
-| status | `crc_err`, `win_fail` | saúde do barramento de sensor |
+| features | `t_feat_us` | extraction + detector + streaming audio Welch |
+| features | `t_infer_us` | int8 inference |
+| features | `t_acq_end_ms`, `t_pub_ms` | timestamps on the PC clock (sent in WIN_START; no SNTP needed) → latency to the fog |
+| status | `heap`, `heap_min` | current and minimum free memory |
+| status | `cpu_load` | (t_feat + t_infer) / cycle period |
+| status | `crc_err`, `win_fail` | sensor-bus health |
 
-## Memória (estimativa)
+## Memory (estimate)
 
-Janela: vibração 38,4 kB + corrente 16 kB (só as 8192 amostras da FFT; a
-média e o RMS das 10 000 são acumulados no recebimento). O áudio não é
-guardado: o Welch roda em fluxo, a cada 512 amostras. DSP: ~66 kB. Total
-~120 kB, alocados na RAM interna nas duas placas (comparação justa).
+Window: vibration 38.4 kB + current 16 kB (only the 8192 FFT samples; the
+mean and RMS of the 10,000 samples are accumulated on reception). Audio is not
+stored: Welch runs in streaming mode, every 512 samples. DSP: ~66 kB. Total
+~120 kB, allocated in internal RAM on both boards (fair comparison).
 
-## Ainda não verificado em hardware
+## Hardware status
 
-O núcleo (`core/`) e o parser foram testados no PC. A camada IDF (`main.cpp`,
-`net.cpp`, `sensor_link.cpp` com UART/USB, `ml_model.cpp`) foi checada só
-quanto à sintaxe, contra cabeçalhos simulados. O primeiro build real pode
-pedir pequenos ajustes de API conforme a versão do IDF instalada.
+The core (`core/`) and the parser were first validated on the PC. The IDF layer
+(`main.cpp`, `net.cpp`, `sensor_link.cpp` with UART/USB, `ml_model.cpp`) was then
+built with ESP-IDF 6.0.2 and run on both boards; results are in
+`docs/resultados_hw.md`. Other IDF versions may need small API adjustments.

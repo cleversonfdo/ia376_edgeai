@@ -1,28 +1,28 @@
-# TinyML (papel do L3): dataset → treino → int8 → firmware
+# TinyML (L3 role): dataset → training → int8 → firmware
 
-| Script | Precisa de TensorFlow? | O que faz |
+| Script | Needs TensorFlow? | What it does |
 |---|---|---|
-| `make_dataset.py` | não | gera janelas, extrai as 31 features com o MESMO código do nó e salva `.npz` |
-| `train_sklearn.py` | não | MLP de referência (mesma arquitetura) + comparação com o z-score do Nível 1 |
-| `train.py` | **sim** (TF 2.x, ambiente do Lab 8) | Keras → TFLite float32 e int8 → `model_data.h` no firmware |
+| `make_dataset.py` | no | generates windows, extracts the 31 features with the SAME code as the node and saves `.npz` |
+| `train_sklearn.py` | no | reference MLP (same architecture) + comparison with the Level 1 z-score |
+| `train.py` | **yes** (TF 2.x, Lab 8 environment) | Keras → TFLite float32 and int8 → `model_data.h` in the firmware |
 
-## Passo a passo (na raiz do projeto)
+## Step by step (from the project root)
 
 ```bash
 python -m ml.make_dataset --out data/dataset_sint.npz --per-class 600     # ~15 s
-python -m ml.train_sklearn --data data/dataset_sint.npz                   # referência
+python -m ml.train_sklearn --data data/dataset_sint.npz                   # reference
 python -m ml.train --data data/dataset_sint.npz --out ml/out              # TF
 ```
 
-`train.py` grava `ml/out/{model_f32,model_int8}.tflite`, os dois headers e
-`metrics.json`, e copia a variante int8 para
-`firmware/edge_node/main/model_data.h`. Depois:
-`idf.py menuconfig` → "Nó de borda IA376" → **Usar classificador** → build/flash.
+`train.py` writes `ml/out/{model_f32,model_int8}.tflite`, both headers and
+`metrics.json`, and copies the int8 variant to
+`firmware/edge_node/main/model_data.h`. Then:
+`idf.py menuconfig` → "Nó de borda IA376" → **Usar classificador** (use classifier) → build/flash.
 
-Para medir float32 no dispositivo: `--variant f32`, rebuild, compare
-`t_infer_us`, flash e RAM com o int8 (o firmware aceita os dois tipos).
+To measure float32 on the device: `--variant f32`, rebuild, and compare
+`t_infer_us`, flash and RAM with int8 (the firmware accepts both types).
 
-Sem TensorFlow local, use o contêiner do L3:
+Without a local TensorFlow, use the L3 container:
 
 ```bash
 cd infra
@@ -30,68 +30,69 @@ docker compose --profile train run --rm trainer \
   bash -c "pip install -q scikit-learn && python -m ml.train --data data/dataset_sint.npz --out ml/out"
 ```
 
-## Modo atual do firmware: entrada z (desvio da linha de base) — 22/11
+## Current firmware mode: z input (deviation from the baseline) — Nov 22
 
-Treinado em features **brutas**, o modelo aprende a máquina e não a falha: nas
-rodadas MaFaulDa das placas ele chamou todo o normal de desalinhamento
-(acurácia 0,15). Agora a entrada é o **z de cada feature monitorada** em
-relação ao normal que a própria placa aprendeu (o detector já calcula), em
-`sinal(z)·ln(1+|z|)`, 20 entradas (sem `ecc_sb_db` e `i_thd`, porque a corrente
-do replay é sintética). Detalhes em `ml/zfeat.py`.
+Trained on **raw** features, the model learns the machine rather than the fault:
+in the MaFaulDa runs on the boards it labeled every normal window as
+misalignment (accuracy 0.15). The input is now the **z of each monitored
+feature** relative to the normal that the board itself learned (already
+computed by the detector), as `sign(z)·ln(1+|z|)`, 20 inputs (without
+`ecc_sb_db` and `i_thd`, because the current in the replay is synthetic).
+Details in `ml/zfeat.py`.
 
-| Script | O que faz |
+| Script | What it does |
 |---|---|
-| `make_dataset_z.py` | sintético (4 classes, linha de base por máquina) + MaFaulDa só com rotações **fora de 25–35 Hz** (a faixa do cenário das placas fica como teste) |
-| `train.py --data data/dataset_z.npz` | detecta o modo z, treina, gera int8/f32 e `model_data.h` (com `INPUT_ZLOG`) |
-| `eval_runs.py` | testa o modelo nas rodadas reais (`runs/*/node_m*.csv`), com a linha de base das janelas "aprendendo" |
+| `make_dataset_z.py` | synthetic (4 classes, per-machine baseline) + MaFaulDa only at rotations **outside 25–35 Hz** (the band of the board scenario is kept for testing) |
+| `train.py --data data/dataset_z.npz` | detects z mode, trains, generates int8/f32 and `model_data.h` (with `INPUT_ZLOG`) |
+| `eval_runs.py` | tests the model on the real runs (`runs/*/node_m*.csv`), with the baseline from the "learning" windows |
 
 ```bash
-# 1) dataset (no .venv; na 1ª vez mede a rotação de cada arquivo do MaFaulDa: alguns minutos)
+# 1) dataset (in .venv; the first time it measures the rotation of every MaFaulDa file: a few minutes)
 python -m ml.make_dataset_z --out data/dataset_z.npz --mafaulda dataset
-# 2) referência rápida sem TensorFlow, já nas rodadas das placas
+# 2) quick reference without TensorFlow, on the board runs
 python -m ml.eval_runs --sklearn --data data/dataset_z.npz runs/mafaulda_replay_*/ runs_arquivo/mafaulda_replay_20261122_130047/
-# 3) treino + int8 + model_data.h (contêiner com TensorFlow)
+# 3) training + int8 + model_data.h (container with TensorFlow)
 cd infra && docker compose --profile train run --rm trainer bash -c \
   "pip install -q 'numpy<2' 'scikit-learn<1.6' 'pandas<2.3' 'scipy<1.14' 'tf_keras~=2.16.0' && python -m ml.train --data data/dataset_z.npz --out ml/out --runs runs/mafaulda_replay_*/ && chown -R $(stat -c %u:%g ml) ml/out firmware/edge_node/main/model_data.h"
 ```
 
-Resultado só com o sintético (antes de incluir o MaFaulDa), nas 3 rodadas
-MaFaulDa + 1 demo das placas: normal 2514/2522 correto, desbalanceamento
-250/251, demo (4 classes) 99 %; **desalinhamento real 0/178** — no MaFaulDa ele
-aparece só na curtose, não no 2X do gerador sintético. Por isso o MaFaulDa
-(fora da faixa de teste) entra no treino.
+Result with synthetic data only (before adding MaFaulDa), on the 3 MaFaulDa
+runs + 1 demo run on the boards: normal 2514/2522 correct, unbalance
+250/251, demo (4 classes) 99%; **real misalignment 0/178** — in MaFaulDa it
+shows up only in kurtosis, not in the 2X of the synthetic generator. That is why
+MaFaulDa (outside the test band) is part of the training set.
 
-## Modelo (entrada bruta, versão anterior)
+## Model (raw input, previous version)
 
-- Entradas: 27 das 31 features. Ficam de fora as de **contexto**
-  (`fr_hz`, `fe_hz`, `i_rms`: mudam com a carga, não com a falha) e
-  `bb_sb_db` (instável com a carga).
-- Padronização (média/desvio do treino) feita no firmware, antes de quantizar.
-- MLP 27 → 32 → 16 → 4 (ReLU, softmax): **1 492 parâmetros**.
-- Classes: normal, desbalanceamento, desalinhamento, folga.
+- Inputs: 27 of the 31 features. The **context** features are left out
+  (`fr_hz`, `fe_hz`, `i_rms`: they change with load, not with the fault), as is
+  `bb_sb_db` (unstable with load).
+- Standardization (training mean/std) done in the firmware, before quantization.
+- MLP 27 → 32 → 16 → 4 (ReLU, softmax): **1,492 parameters**.
+- Classes: normal, unbalance, misalignment, looseness.
 
-## Separação treino/teste
+## Train/test split
 
-Por **máquina**: 16 unidades sintéticas (sementes 100–115) no treino e 6
-(200–205) só no teste, cada uma com assinatura saudável própria. Carga de 0,2
-a 1,0, severidade de 0,1 a 0,8, 20% das janelas normais com vibração externa.
+By **machine**: 16 synthetic units (seeds 100–115) for training and 6
+(200–205) for testing only, each with its own healthy signature. Load from 0.2
+to 1.0, severity from 0.1 to 0.8, 20% of the normal windows with external vibration.
 
-## Resultado de referência (scikit-learn, dados sintéticos)
+## Reference result (scikit-learn, synthetic data)
 
-| Conjunto | Acurácia | F1 macro | Detecção (falha × normal) F1 |
+| Set | Accuracy | Macro F1 | Detection (fault × normal) F1 |
 |---|---|---|---|
-| Treino (16 máquinas) | 0,985 | 0,986 | 0,990 |
-| Teste (6 máquinas nunca vistas) | 0,987 | 0,987 | 0,991 |
-| z-score do Nível 1, mesmo teste (só detecção) | — | — | 0,996 |
+| Training (16 machines) | 0.985 | 0.986 | 0.990 |
+| Test (6 unseen machines) | 0.987 | 0.987 | 0.991 |
+| Level 1 z-score, same test (detection only) | — | — | 0.996 |
 
-Revocação da detecção por severidade (teste): 0,91 em 0,1–0,2; 1,00 acima de 0,2.
+Detection recall by severity (test): 0.91 at 0.1–0.2; 1.00 above 0.2.
 
-**Leitura honesta:** em dados sintéticos os dois métodos acertam quase tudo,
-porque o gerador produz assinaturas limpas. O que o modelo acrescenta é
-**classificar** a falha; o z-score só diz que algo mudou. O teste que importa
-é o MaFaulDa (`--real`), em que se espera queda por mudança de domínio.
+**Honest reading:** on synthetic data both methods get almost everything right,
+because the generator produces clean signatures. What the model adds is
+**classifying** the fault; the z-score only says that something changed. The
+test that matters is MaFaulDa (`--real`), where a drop due to domain shift is expected.
 
-## Com o MaFaulDa
+## With MaFaulDa
 
 ```bash
 python -m ml.make_dataset --out data/dataset_mfd.npz --mafaulda dataset --per-class 200
@@ -99,4 +100,4 @@ python -m ml.train_sklearn --data data/dataset_sint.npz --real data/dataset_mfd.
 python -m ml.train --data data/dataset_sint.npz --real data/dataset_mfd.npz --out ml/out
 ```
 
-O MaFaulDa não tem folga: a classe `looseness` só aparece no sintético.
+MaFaulDa has no looseness: the `looseness` class appears only in the synthetic data.

@@ -1,48 +1,49 @@
-# L0 — `plant`: sensores e máquinas emulados, em contêiner próprio
+# L0 — `plant`: emulated sensors and machines, in their own container
 
-O L0 é o único elo não físico do lado da planta. Ele roda isolado: contêiner
-**sem rede** (fala com as placas só pela serial/USB), com runtime e logs
-próprios. Gera, em tempo real, o que o ADXL345 (vibração triaxial, 3200 Hz),
-o SCT‑013 (corrente, 5 kHz) e o INMP441 (áudio, 16 kHz) entregariam:
+L0 is the only non-physical link on the plant side. It runs in isolation: a
+container **with no network** (it talks to the boards only over serial/USB), with
+its own runtime and logs. It generates, in real time, what the ADXL345 (triaxial
+vibration, 3200 Hz), the SCT-013 (current, 5 kHz) and the INMP441 (audio, 16 kHz)
+would deliver:
 
-| Fonte | Arquivo | Conteúdo |
+| Source | File | Contents |
 |---|---|---|
-| sintética | `sim/signal_model.py` | modelo físico das falhas (desbalanceamento, desalinhamento, folga, vibração externa, carga) |
-| MaFaulDa | `sim/sources.py` | vibração e áudio reais de bancada (50 kHz → 3,2 / 16 kHz, `resample_poly`); corrente sintética coerente com o tacômetro |
+| synthetic | `sim/signal_model.py` | physical model of the faults (unbalance, misalignment, looseness, external vibration, load) |
+| MaFaulDa | `sim/sources.py` | real test-rig vibration and audio (50 kHz → 3.2 / 16 kHz, `resample_poly`); synthetic current consistent with the tachometer |
 
-## Uso
+## Usage
 
 ```bash
 cd ~/Documents/projeto_final
-bash plant/run.sh demo               # cenário sintético (sim/scenarios/demo.json)
-bash plant/run.sh mafaulda_replay    # dados reais; passa --mafaulda dataset sozinho
+bash plant/run.sh demo               # synthetic scenario (sim/scenarios/demo.json)
+bash plant/run.sh mafaulda_replay    # real data; passes --mafaulda dataset automatically
 ```
-- Na primeira vez, a imagem é construída (~1–2 min).
-- Ctrl+C encerra. A rodada fica em `runs/<cenário>_<data>/` (gabarito `truth.csv`), e a avaliação é a mesma de antes.
-- As portas ficam em `plant/ports.env`. O script recusa rodar se outra coisa estiver usando as portas (monitor, sonda).
-- O código em `sim/` é montado somente leitura: editou o simulador, rode de novo, sem rebuild.
+- The first time, the image is built (~1–2 min).
+- Ctrl+C stops it. The run is saved in `runs/<scenario>_<date>/` (ground truth in `truth.csv`), and the evaluation is the same as before.
+- Ports are set in `plant/ports.env`. The script refuses to run if something else is using the ports (monitor, probe).
+- The code in `sim/` is mounted read-only: after editing the simulator, just run again, no rebuild needed.
 
 ## MaFaulDa
 
-**Escala da vibração.** Com o nominal dos acelerômetros (0,1 V/g), a classe
-normal do MaFaulDa entre 25 e 35 Hz dá 40–72 mm/s de velocidade radial (zona D)
-e satura o ADXL345 emulado (±4 g). O simulador usa uma escala **efetiva** de
-4,6 V/g (`MFD_VIB_SCALE_V_PER_G` em `sim/sources.py`), que leva a mediana
-normal radial a ~1,2 mm/s (zona A). É um único fator para todas as classes:
-com ele, o desbalanceamento de 25 g fica em ~8,5 mm/s (zona D) e as razões
-falha/normal que o detector usa não mudam.
+**Vibration scale.** With the nominal accelerometer sensitivity (0.1 V/g), the
+MaFaulDa normal class between 25 and 35 Hz gives 40–72 mm/s of radial velocity
+(zone D) and saturates the emulated ADXL345 (±4 g). The simulator uses an
+**effective** scale of 4.6 V/g (`MFD_VIB_SCALE_V_PER_G` in `sim/sources.py`),
+which brings the normal radial median to ~1.2 mm/s (zone A). It is a single
+factor for all classes: with it, the 25 g unbalance sits at ~8.5 mm/s (zone D)
+and the fault-to-normal ratios used by the detector do not change.
 
 ```bash
 source .venv/bin/activate
-python -m tools.extract_mafaulda      # dataset/*.tgz -> dataset/<classe>/...
+python -m tools.extract_mafaulda      # dataset/*.tgz -> dataset/<class>/...
 ```
-Na primeira janela de cada classe o feeder mede a rotação de cada arquivo pelo
-tacômetro e guarda em `dataset/index.json`, por isso as primeiras janelas
-demoram mais.
+On the first window of each class, the feeder measures the rotation of each file
+from the tachometer and stores it in `dataset/index.json`, so the first windows
+take longer.
 
-## Por que `/dev` inteiro está montado
+## Why the whole `/dev` is mounted
 
-A USB nativa do ESP32‑S3 pode sumir e voltar quando a placa reinicia, às vezes
-com outro `/dev/ttyACM*`. Com `/dev` montado e a regra de cgroup restrita a
-portas seriais (`c 166:*`, `c 188:*`), os links `by-id` continuam válidos e o
-feeder reabre a porta sozinho.
+The ESP32-S3 native USB may disappear and come back when the board resets,
+sometimes as a different `/dev/ttyACM*`. With `/dev` mounted and the cgroup rule
+restricted to serial ports (`c 166:*`, `c 188:*`), the `by-id` links remain valid
+and the feeder reopens the port by itself.

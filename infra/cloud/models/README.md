@@ -1,3 +1,4 @@
-Repositório de modelos/firmware do L3 ("nuvem"), servido por HTTP em
-http://<pc>:8080/ para a atualização remota (OTA) dos nós. Cada versão
-publicada deve vir acompanhada do seu SHA-256 (manifest.json).
+Model/firmware repository of L3 (the "cloud"), served over HTTP at
+http://<pc>:8080/ for over-the-air (OTA) updates of the nodes. Each published
+version must come with its SHA-256 (manifest.json). OTA was not tested on the
+boards in this project.
