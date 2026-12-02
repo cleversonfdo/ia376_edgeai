@@ -1,0 +1,3 @@
+# ESP32 DevKit V1 (4 MB). Console e dados dividem a UART0 a 2 Mbaud.
+CONFIG_EDGE_SENSOR_LINK_UART0=y
+CONFIG_EDGE_MACHINE_ID="m1"

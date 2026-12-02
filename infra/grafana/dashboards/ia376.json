@@ -1,0 +1,629 @@
+{
+ "annotations": {
+  "list": [
+   {
+    "builtIn": 1,
+    "datasource": {
+     "type": "grafana",
+     "uid": "-- Grafana --"
+    },
+    "enable": false,
+    "hide": true,
+    "iconColor": "rgba(0, 211, 255, 1)",
+    "name": "Annotations & Alerts",
+    "type": "dashboard"
+   }
+  ]
+ },
+ "uid": "ia376-frota",
+ "title": "IA376 — Manutenção preditiva na borda",
+ "timezone": "browser",
+ "refresh": "10s",
+ "time": {
+  "from": "now-30m",
+  "to": "now"
+ },
+ "schemaVersion": 39,
+ "panels": [
+  {
+   "id": 1,
+   "type": "state-timeline",
+   "title": "Estado do nó (L1)",
+   "datasource": {
+    "type": "influxdb",
+    "uid": "influx-edge"
+   },
+   "gridPos": {
+    "x": 0,
+    "y": 0,
+    "w": 12,
+    "h": 5
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "influxdb",
+      "uid": "influx-edge"
+     },
+     "query": "from(bucket: \"edge\") |> range(start: v.timeRangeStart, stop: v.timeRangeStop) |> filter(fn: (r) => r._measurement == \"features\" and r._field == \"state\") |> keep(columns: [\"_time\", \"_value\", \"machine\"])"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "displayName": "${__field.labels.machine}",
+     "mappings": [
+      {
+       "type": "value",
+       "options": {
+        "0": {
+         "text": "parado",
+         "color": "#8e8e8e"
+        },
+        "1": {
+         "text": "aprendendo",
+         "color": "blue"
+        },
+        "2": {
+         "text": "normal",
+         "color": "green"
+        },
+        "3": {
+         "text": "suspeito",
+         "color": "#EAB839"
+        },
+        "4": {
+         "text": "alarme",
+         "color": "red"
+        }
+       }
+      }
+     ]
+    },
+    "overrides": []
+   },
+   "options": {
+    "showValue": "never",
+    "mergeValues": true
+   }
+  },
+  {
+   "id": 2,
+   "type": "state-timeline",
+   "title": "Veredito da frota (L2)",
+   "datasource": {
+    "type": "influxdb",
+    "uid": "influx-edge"
+   },
+   "gridPos": {
+    "x": 12,
+    "y": 0,
+    "w": 12,
+    "h": 5
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "influxdb",
+      "uid": "influx-edge"
+     },
+     "query": "from(bucket: \"edge\") |> range(start: v.timeRangeStart, stop: v.timeRangeStop) |> filter(fn: (r) => r._measurement == \"features\" and r._field == \"fleet_verdict\") |> keep(columns: [\"_time\", \"_value\", \"machine\"])"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "displayName": "${__field.labels.machine}",
+     "mappings": [
+      {
+       "type": "value",
+       "options": {
+        "0": {
+         "text": "ok",
+         "color": "green"
+        },
+        "1": {
+         "text": "falha confirmada",
+         "color": "red"
+        },
+        "2": {
+         "text": "causa comum",
+         "color": "purple"
+        },
+        "3": {
+         "text": "suspeita isolada",
+         "color": "#EAB839"
+        }
+       }
+      }
+     ]
+    },
+    "overrides": []
+   },
+   "options": {
+    "showValue": "never",
+    "mergeValues": true
+   }
+  },
+  {
+   "id": 12,
+   "type": "state-timeline",
+   "title": "Classe do TinyML no nó (L1) — tipo de falha",
+   "datasource": {
+    "type": "influxdb",
+    "uid": "influx-edge"
+   },
+   "gridPos": {
+    "x": 0,
+    "y": 5,
+    "w": 24,
+    "h": 5
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "influxdb",
+      "uid": "influx-edge"
+     },
+     "query": "from(bucket: \"edge\") |> range(start: v.timeRangeStart, stop: v.timeRangeStop) |> filter(fn: (r) => r._measurement == \"features\" and r._field == \"ml_class\") |> keep(columns: [\"_time\", \"_value\", \"machine\"])"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "displayName": "${__field.labels.machine}",
+     "mappings": [
+      {
+       "type": "value",
+       "options": {
+        "0": {
+         "text": "normal",
+         "color": "green"
+        },
+        "1": {
+         "text": "desbalanceamento",
+         "color": "red"
+        },
+        "2": {
+         "text": "desalinhamento",
+         "color": "purple"
+        },
+        "3": {
+         "text": "folga",
+         "color": "orange"
+        },
+        "255": {
+         "text": "sem modelo / aprendendo",
+         "color": "#8e8e8e"
+        }
+       }
+      }
+     ]
+    },
+    "overrides": []
+   },
+   "options": {
+    "showValue": "never",
+    "mergeValues": true
+   },
+   "description": "Saída do classificador int8 (TFLite Micro) em cada janela. A entrada é o desvio (z) de cada feature em relação ao normal aprendido pela própria placa. O alarme continua vindo do detector (painel de estado); o modelo diz QUAL falha."
+  },
+  {
+   "id": 3,
+   "type": "timeseries",
+   "title": "Velocidade RMS radial x (mm/s) — zonas ISO 20816",
+   "datasource": {
+    "type": "influxdb",
+    "uid": "influx-edge"
+   },
+   "gridPos": {
+    "x": 0,
+    "y": 10,
+    "w": 12,
+    "h": 8
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "influxdb",
+      "uid": "influx-edge"
+     },
+     "query": "from(bucket: \"edge\") |> range(start: v.timeRangeStart, stop: v.timeRangeStop) |> filter(fn: (r) => r._measurement == \"features\" and r._field == \"vel_rms_x\") |> keep(columns: [\"_time\", \"_value\", \"machine\"])"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "displayName": "${__field.labels.machine}",
+     "unit": "suffix: mm/s",
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "green",
+        "value": null
+       },
+       {
+        "color": "#EAB839",
+        "value": 1.4
+       },
+       {
+        "color": "orange",
+        "value": 2.8
+       },
+       {
+        "color": "red",
+        "value": 4.5
+       }
+      ]
+     },
+     "custom": {
+      "thresholdsStyle": {
+       "mode": "area"
+      }
+     }
+    },
+    "overrides": []
+   }
+  },
+  {
+   "id": 4,
+   "type": "timeseries",
+   "title": "z máximo (EMA vs. linha de base)",
+   "datasource": {
+    "type": "influxdb",
+    "uid": "influx-edge"
+   },
+   "gridPos": {
+    "x": 12,
+    "y": 10,
+    "w": 12,
+    "h": 8
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "influxdb",
+      "uid": "influx-edge"
+     },
+     "query": "from(bucket: \"edge\") |> range(start: v.timeRangeStart, stop: v.timeRangeStop) |> filter(fn: (r) => r._measurement == \"features\" and r._field == \"z_max\") |> keep(columns: [\"_time\", \"_value\", \"machine\"])"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "displayName": "${__field.labels.machine}",
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "green",
+        "value": null
+       },
+       {
+        "color": "red",
+        "value": 3
+       }
+      ]
+     },
+     "custom": {
+      "thresholdsStyle": {
+       "mode": "line"
+      }
+     }
+    },
+    "overrides": []
+   }
+  },
+  {
+   "id": 5,
+   "type": "timeseries",
+   "title": "Velocidade RMS axial z (mm/s)",
+   "datasource": {
+    "type": "influxdb",
+    "uid": "influx-edge"
+   },
+   "gridPos": {
+    "x": 0,
+    "y": 18,
+    "w": 8,
+    "h": 7
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "influxdb",
+      "uid": "influx-edge"
+     },
+     "query": "from(bucket: \"edge\") |> range(start: v.timeRangeStart, stop: v.timeRangeStop) |> filter(fn: (r) => r._measurement == \"features\" and r._field == \"vel_rms_z\") |> keep(columns: [\"_time\", \"_value\", \"machine\"])"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "displayName": "${__field.labels.machine}",
+     "unit": "suffix: mm/s",
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "green",
+        "value": null
+       },
+       {
+        "color": "#EAB839",
+        "value": 1.4
+       },
+       {
+        "color": "orange",
+        "value": 2.8
+       },
+       {
+        "color": "red",
+        "value": 4.5
+       }
+      ]
+     },
+     "custom": {
+      "thresholdsStyle": {
+       "mode": "area"
+      }
+     }
+    },
+    "overrides": []
+   }
+  },
+  {
+   "id": 6,
+   "type": "timeseries",
+   "title": "Corrente RMS (A) — contexto",
+   "datasource": {
+    "type": "influxdb",
+    "uid": "influx-edge"
+   },
+   "gridPos": {
+    "x": 8,
+    "y": 18,
+    "w": 8,
+    "h": 7
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "influxdb",
+      "uid": "influx-edge"
+     },
+     "query": "from(bucket: \"edge\") |> range(start: v.timeRangeStart, stop: v.timeRangeStop) |> filter(fn: (r) => r._measurement == \"features\" and r._field == \"i_rms\") |> keep(columns: [\"_time\", \"_value\", \"machine\"])"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "displayName": "${__field.labels.machine}",
+     "unit": "amp"
+    },
+    "overrides": []
+   }
+  },
+  {
+   "id": 7,
+   "type": "timeseries",
+   "title": "Áudio (dBFS)",
+   "datasource": {
+    "type": "influxdb",
+    "uid": "influx-edge"
+   },
+   "gridPos": {
+    "x": 16,
+    "y": 18,
+    "w": 8,
+    "h": 7
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "influxdb",
+      "uid": "influx-edge"
+     },
+     "query": "from(bucket: \"edge\") |> range(start: v.timeRangeStart, stop: v.timeRangeStop) |> filter(fn: (r) => r._measurement == \"features\" and r._field == \"aud_dbfs\") |> keep(columns: [\"_time\", \"_value\", \"machine\"])"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "displayName": "${__field.labels.machine}",
+     "unit": "dB"
+    },
+    "overrides": []
+   }
+  },
+  {
+   "id": 8,
+   "type": "timeseries",
+   "title": "Latência (ms): aquisição → fog (L1→L2) e fog → nuvem (L2→L3)",
+   "datasource": {
+    "type": "influxdb",
+    "uid": "influx-edge"
+   },
+   "gridPos": {
+    "x": 0,
+    "y": 25,
+    "w": 8,
+    "h": 7
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "influxdb",
+      "uid": "influx-edge"
+     },
+     "query": "from(bucket: \"edge\") |> range(start: v.timeRangeStart, stop: v.timeRangeStop) |> filter(fn: (r) => r._measurement == \"features\" and r._field == \"lat_acq_to_fog_ms\") |> keep(columns: [\"_time\", \"_value\", \"machine\"])"
+    },
+    {
+     "refId": "B",
+     "datasource": {
+      "type": "influxdb",
+      "uid": "influx-edge"
+     },
+     "query": "from(bucket: \"edge\") |> range(start: v.timeRangeStart, stop: v.timeRangeStop) |> filter(fn: (r) => r._measurement == \"features\" and r._field == \"lat_fog_to_cloud_ms\") |> keep(columns: [\"_time\", \"_value\", \"machine\"])"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "displayName": "${__field.labels.machine} · aquisição→fog",
+     "unit": "ms"
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byFrameRefID",
+       "options": "B"
+      },
+      "properties": [
+       {
+        "id": "displayName",
+        "value": "${__field.labels.machine} · fog→nuvem"
+       },
+       {
+        "id": "custom.lineStyle",
+        "value": {
+         "fill": "dash",
+         "dash": [
+          10,
+          10
+         ]
+        }
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": 9,
+   "type": "timeseries",
+   "title": "Tempo de extração de features no nó (µs)",
+   "datasource": {
+    "type": "influxdb",
+    "uid": "influx-edge"
+   },
+   "gridPos": {
+    "x": 8,
+    "y": 25,
+    "w": 8,
+    "h": 7
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "influxdb",
+      "uid": "influx-edge"
+     },
+     "query": "from(bucket: \"edge\") |> range(start: v.timeRangeStart, stop: v.timeRangeStop) |> filter(fn: (r) => r._measurement == \"features\" and r._field == \"t_feat_us\") |> keep(columns: [\"_time\", \"_value\", \"machine\"])"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "displayName": "${__field.labels.machine}",
+     "unit": "µs"
+    },
+    "overrides": []
+   }
+  },
+  {
+   "id": 10,
+   "type": "stat",
+   "title": "Bytes enviados no período (features)",
+   "datasource": {
+    "type": "influxdb",
+    "uid": "influx-edge"
+   },
+   "gridPos": {
+    "x": 16,
+    "y": 25,
+    "w": 8,
+    "h": 7
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "influxdb",
+      "uid": "influx-edge"
+     },
+     "query": "from(bucket: \"edge\") |> range(start: v.timeRangeStart, stop: v.timeRangeStop) |> filter(fn: (r) => r._measurement == \"features\" and r._field == \"nbytes\") |> group(columns: [\"machine\"]) |> sum() |> keep(columns: [\"_time\", \"_value\", \"machine\"])"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "displayName": "${__field.labels.machine}",
+     "unit": "decbytes"
+    },
+    "overrides": []
+   },
+   "options": {
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ]
+    },
+    "colorMode": "none"
+   }
+  },
+  {
+   "id": 11,
+   "type": "state-timeline",
+   "title": "Enlace fog → nuvem (ponte MQTT do rpi-fog)",
+   "datasource": {
+    "type": "influxdb",
+    "uid": "influx-edge"
+   },
+   "gridPos": {
+    "x": 0,
+    "y": 32,
+    "w": 24,
+    "h": 4
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "influxdb",
+      "uid": "influx-edge"
+     },
+     "query": "prev = from(bucket: \"edge\") |> range(start: -30d, stop: v.timeRangeStart) |> filter(fn: (r) => r._measurement == \"bridge\" and r._field == \"up\") |> last() |> map(fn: (r) => ({r with _time: v.timeRangeStart}))\ncur = from(bucket: \"edge\") |> range(start: v.timeRangeStart, stop: v.timeRangeStop) |> filter(fn: (r) => r._measurement == \"bridge\" and r._field == \"up\")\nunion(tables: [prev, cur]) |> group(columns: [\"fog\"]) |> sort(columns: [\"_time\"]) |> keep(columns: [\"_time\", \"_value\", \"fog\"])"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "displayName": "rpi-fog → nuvem",
+     "mappings": [
+      {
+       "type": "value",
+       "options": {
+        "1": {
+         "text": "conectado",
+         "color": "green"
+        },
+        "0": {
+         "text": "fora (fila no fog)",
+         "color": "red"
+        }
+       }
+      }
+     ]
+    },
+    "overrides": []
+   },
+   "options": {
+    "showValue": "never",
+    "mergeValues": true
+   }
+  }
+ ],
+ "tags": [
+  "ia376"
+ ]
+}

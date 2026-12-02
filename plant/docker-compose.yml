@@ -1,0 +1,23 @@
+# L0 isolado: sem rede (só fala com as placas pela serial/USB), com o próprio
+# runtime e os próprios logs. Uso: bash plant/run.sh <cenário>   (ver plant/README.md)
+name: ia376-l0
+
+services:
+  plant:
+    build: .
+    image: ia376-plant
+    network_mode: none
+    user: "${HOST_UID:-1000}:${HOST_GID:-1000}"      # arquivos em runs/ ficam do usuário
+    group_add: ["${DIALOUT_GID:-20}"]                 # acesso às portas seriais
+    working_dir: /work
+    volumes:
+      - ../sim:/work/sim:ro
+      - ../common:/work/common:ro
+      - ../dataset:/work/dataset                       # o feeder grava dataset/index.json
+      - ../runs:/work/runs
+      # /dev inteiro (não só os nós das placas): a USB nativa do S3 some e volta
+      # quando a placa reinicia, e o nó pode mudar; os links by-id continuam valendo
+      - /dev:/dev
+    device_cgroup_rules:
+      - "c 166:* rmw"    # ttyACM (CH9102 e USB-Serial-JTAG do S3)
+      - "c 188:* rmw"    # ttyUSB (outros conversores)

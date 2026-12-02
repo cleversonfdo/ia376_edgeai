@@ -1,0 +1,2 @@
+paho-mqtt>=2.0
+debugpy>=1.8   # depuração remota pelo VS Code (L2: anexar ao fog-service no Pi)

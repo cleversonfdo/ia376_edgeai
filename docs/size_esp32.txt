@@ -1,0 +1,33 @@
+Executing action: size
+Running ninja in directory /home/cleverson/Documents/projeto_final/firmware/edge_node/build
+Executing "ninja all"...
+[1/4] cd /home/cleverson/Documents/projeto_final/firmware/edge_node/build && /home/cleverson/Documents/repos/IA376/.espressif/python_env/idf6.0_py3.12_env/bin/python /home/cleverson/Documents/repos/IA376/.espressif/v6.0.2/esp-idf/components/partition_table/check_sizes.py --offset 0x8000 partition --type app /home/cleverson/Documents/projeto_final/firmware/edge_node/build/partition_table/partition-table.bin /home/cleverson/Documents/projeto_final/firmware/edge_node/build/edge_node.bin
+edge_node.bin binary size 0xdbab0 bytes. Smallest app partition is 0x1c0000 bytes. 0xe4550 bytes (51%) free.
+[2/4] Performing build step for 'bootloader'
+[1/1] cd /home/cleverson/Documents/projeto_final/firmware/edge_node/build/bootloader && /home/cleverson/Documents/repos/IA376/.espressif/python_env/idf6.0_py3.12_env/bin/python /home/cleverson/Documents/repos/IA376/.espressif/v6.0.2/esp-idf/components/partition_table/check_sizes.py --offset 0x8000 bootloader 0x1000 /home/cleverson/Documents/projeto_final/firmware/edge_node/build/bootloader/bootloader.bin
+Bootloader binary size 0x65f0 bytes. 0xa10 bytes (9%) free.
+[3/4] No install step for 'bootloader'
+[4/4] Completed 'bootloader'
+Running ninja in directory /home/cleverson/Documents/projeto_final/firmware/edge_node/build
+Executing "ninja size"...
+[0/1] cd /home/cleverson/Documents/projeto_final/firmware/edge_node/build && /usr/bin/cmake -D "IDF_SIZE_TOOL=/home/cleverson/Documents/repos/IA376/.espressif/python_env/idf6.0_py3.12_env/bin/python;-m;esp_idf_size" -D MAP_FILE=/home/cleverson/Documents/projeto_final/firmware/edge_node/build/edge_node.map -D OUTPUT_JSON= -P /home/cleverson/Documents/repos/IA376/.espressif/v6.0.2/esp-idf/tools/cmake/run_size_tool.cmake
+                             Memory Type Usage Summary                              
+┏━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━┳━━━━━━━━━━┳━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━┓
+┃ Memory Type/Section   ┃ Used [bytes] ┃ Used [%] ┃ Remain [bytes] ┃ Total [bytes] ┃
+┡━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━╇━━━━━━━━━━╇━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━┩
+│ Flash Code            │       670676 │          │                │               │
+│    .text              │       670676 │          │                │               │
+│ Flash Data            │       122808 │          │                │               │
+│    .rodata            │       122536 │          │                │               │
+│    .appdesc           │          256 │          │                │               │
+│    .tdata             │           16 │          │                │               │
+│ IRAM                  │        88087 │    67.21 │          42985 │        131072 │
+│    .text              │        87059 │    66.42 │                │               │
+│    .vectors           │         1028 │     0.78 │                │               │
+│ DRAM                  │        42743 │    23.65 │         137993 │        180736 │
+│    .bss               │        24712 │    13.67 │                │               │
+│    .data              │        18031 │     9.98 │                │               │
+│ RTC SLOW              │           64 │     0.78 │           8128 │          8192 │
+│    .force_slow        │           40 │     0.49 │                │               │
+│    .rtc_slow_reserved │           24 │     0.29 │                │               │
+└───────────────────────┴──────────────┴──────────┴────────────────┴───────────────┘

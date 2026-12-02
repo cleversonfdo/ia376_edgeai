@@ -1,0 +1,47 @@
+# ── Dados e resultados ──
+dataset/
+data/
+runs/
+runs_arquivo/
+*.npy
+*.npz
+
+# ── Artigo ──
+artigo/
+
+# ── Python ──
+.venv/
+venv/
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+
+# ── ESP-IDF: compilação e configuração local (sdkconfig tem a senha do Wi-Fi) ──
+firmware/**/build*/
+firmware/**/managed_components/
+firmware/**/dependencies.lock
+sdkconfig
+sdkconfig.*
+!sdkconfig.defaults
+!sdkconfig.defaults.*
+
+# ── Raspberry Pi emulado ──
+rpi/**/*.img
+rpi/**/*.qcow2
+rpi/**/*.iso
+rpi/**/*.xz
+rpi/**/*.fd
+rpi/**/id_*
+rpi/**/*.pem
+rpi/**/*.log
+
+# ── Modelos treinados (model_data.h continua no repositório) ──
+ml/**/*.keras
+ml/**/*.h5
+ml/**/saved_model/
+
+# ── Diversos ──
+.env
+*.log
+.DS_Store
+gitignore

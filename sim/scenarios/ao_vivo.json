@@ -1,0 +1,10 @@
+{
+  "name": "ao_vivo",
+  "description": "Injeção de falhas ao vivo com dados reais (MaFaulDa, rotação de 25 a 35 Hz). As duas máquinas giram normais por tempo indeterminado; as falhas entram só quando pedidas pelo terminal (python -m tools.falha ...). Encerrar com Ctrl+C.",
+  "machines": {"m1": {"seed": 11}, "m2": {"seed": 22}},
+  "initial": {"running": true, "load": 0.5, "source": "mafaulda", "class": "normal", "fr_range": [25, 35]},
+  "events": [
+    {"t": 0, "machines": ["m1", "m2"], "set": {"source": "mafaulda", "class": "normal", "level": null},
+     "note": "linha de base (20 ciclos, ~1,5 min); depois disso, injetar com tools/falha.py"}
+  ]
+}

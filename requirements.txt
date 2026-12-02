@@ -1,0 +1,12 @@
+# Ambiente Python do projeto (simulador, nó virtual, avaliação, ML de referência, exportação)
+numpy>=1.26
+scipy>=1.11
+pandas>=2.0
+matplotlib>=3.8
+pyserial>=3.5
+paho-mqtt>=2.0
+scikit-learn>=1.3
+influxdb-client>=1.40
+ipykernel>=6.29      # notebook notebooks/l0_ao_vivo.ipynb no VS Code
+# TensorFlow (só para ml/train.py) fica de fora: use o ambiente do Lab 8,
+# `pip install tensorflow` ou o contêiner "trainer" do docker-compose.

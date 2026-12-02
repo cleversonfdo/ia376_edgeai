@@ -1,0 +1,17 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "L2: fog-service (depurar no Pi)",
+      "type": "debugpy",
+      "request": "launch",
+      "program": "${workspaceFolder}/fog_service.py",
+      "python": "/opt/fog/venv/bin/python",
+      "envFile": "${workspaceFolder}/fog.env",
+      "cwd": "${workspaceFolder}",
+      "console": "integratedTerminal",
+      "preLaunchTask": "parar fog-service (systemd)",
+      "postDebugTask": "religar fog-service (systemd)"
+    }
+  ]
+}

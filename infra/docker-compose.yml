@@ -1,0 +1,95 @@
+# L3 ("nuvem") no notebook. O L2 (fog) é o rpi-fog: VM arm64 em rpi/.
+#
+#   cd infra && docker compose up -d --build --remove-orphans
+#   Grafana:      http://localhost:3000  (admin / ia376)
+#   InfluxDB:     http://localhost:8086  (admin / ia376-admin)
+#   Broker nuvem: <notebook>:1884        (só a ponte do rpi-fog conecta aqui)
+#   Registro:     http://localhost:8080  (modelos/firmware para OTA)
+#
+# Fluxo: ESP32 (L1) -> rpi-fog:1883 [mosquitto + fog-service] (L2)
+#        -> ponte MQTT -> cloud-broker:1884 -> cloud-ingest -> InfluxDB -> Grafana (L3)
+# A porta 1883 do notebook pertence ao rpi-fog (repassada pelo QEMU): nenhum
+# serviço daqui a usa.
+
+name: ia376
+
+networks:
+  cloud: {}
+
+volumes:
+  cloud_broker_data: {}
+  influx_data: {}
+  grafana_data: {}
+
+services:
+  cloud-broker:
+    image: eclipse-mosquitto:2
+    ports: ["1884:1883"]
+    volumes:
+      - ./cloud_broker/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+      - cloud_broker_data:/mosquitto/data
+    networks: [cloud]
+    restart: unless-stopped
+
+  cloud-ingest:
+    build:
+      context: .
+      dockerfile: cloud_ingest/Dockerfile
+    environment:
+      MQTT_HOST: cloud-broker
+      INFLUX_URL: http://influxdb:8086
+      INFLUX_TOKEN: ia376-token
+      INFLUX_ORG: ia376
+      INFLUX_BUCKET: edge
+    depends_on: [cloud-broker, influxdb]
+    networks: [cloud]
+    restart: unless-stopped
+
+  influxdb:
+    image: influxdb:2.7
+    ports: ["8086:8086"]
+    environment:
+      DOCKER_INFLUXDB_INIT_MODE: setup
+      DOCKER_INFLUXDB_INIT_USERNAME: admin
+      DOCKER_INFLUXDB_INIT_PASSWORD: ia376-admin
+      DOCKER_INFLUXDB_INIT_ORG: ia376
+      DOCKER_INFLUXDB_INIT_BUCKET: edge
+      DOCKER_INFLUXDB_INIT_RETENTION: 30d
+      DOCKER_INFLUXDB_INIT_ADMIN_TOKEN: ia376-token
+    volumes: [influx_data:/var/lib/influxdb2]
+    networks: [cloud]
+    restart: unless-stopped
+
+  grafana:
+    image: grafana/grafana:11.3.0
+    ports: ["3000:3000"]
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ia376
+      GF_USERS_DEFAULT_THEME: light
+    volumes:
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - grafana_data:/var/lib/grafana
+    depends_on: [influxdb]
+    networks: [cloud]
+    restart: unless-stopped
+
+  cloud-registry:
+    image: nginx:alpine
+    ports: ["8080:80"]
+    volumes: [./cloud/models:/usr/share/nginx/html:ro]
+    networks: [cloud]
+    restart: unless-stopped
+
+  # Treino e quantização int8 sob demanda (não sobe com "up"):
+  #   docker compose --profile train run --rm trainer \
+  #     bash -c "pip install -q scikit-learn && python -m ml.train --data data/dataset_sint.npz --out ml/out"
+  trainer:
+    image: tensorflow/tensorflow:2.16.1
+    profiles: ["train"]
+    # Keras 2 (tf_keras): o conversor TFLite do TF 2.16 aborta com Keras 3
+    # ("missing attribute 'value'"). Instalar: pip install 'tf_keras~=2.16.0'
+    environment: [TF_USE_LEGACY_KERAS=1]
+    working_dir: /work
+    volumes: [..:/work]
+    networks: [cloud]

@@ -1,0 +1,57 @@
+menu "Nó de borda IA376"
+
+    config EDGE_MACHINE_ID
+        string "Identificador da máquina (m1, m2)"
+        default "m1"
+
+    config EDGE_WIFI_SSID
+        string "Wi-Fi SSID"
+        default "ia376"
+
+    config EDGE_WIFI_PASS
+        string "Wi-Fi senha"
+        default ""
+
+    config EDGE_MQTT_URI
+        string "Broker MQTT (fog)"
+        default "mqtt://192.168.0.10:1883"
+        help
+            IP do PC que roda o docker compose (porta 1883 publicada).
+
+    choice EDGE_SENSOR_LINK
+        prompt "Barramento de sensor emulado"
+        default EDGE_SENSOR_LINK_USB_JTAG if SOC_USB_SERIAL_JTAG_SUPPORTED
+        default EDGE_SENSOR_LINK_UART0
+
+        config EDGE_SENSOR_LINK_UART0
+            bool "UART0 (conversor USB da placa: CH9102X, CP2102, CH340)"
+        config EDGE_SENSOR_LINK_USB_JTAG
+            bool "USB-Serial-JTAG nativa (ESP32-S3, conector USB)"
+            depends on SOC_USB_SERIAL_JTAG_SUPPORTED
+    endchoice
+
+    config EDGE_UART_BAUD
+        int "Baud da UART0"
+        default 2000000
+        depends on EDGE_SENSOR_LINK_UART0
+
+    config EDGE_CYCLE_S
+        int "Período do ciclo com motor ligado (s)"
+        default 5
+
+    config EDGE_IDLE_CYCLE_S
+        int "Período do ciclo com motor parado (s)"
+        default 15
+
+    config EDGE_FEAT_LEGACY
+        bool "Extração legada (double) — só para medir o ganho da otimização"
+        default n
+        help
+            Restaura a extração original (janela de Hann e acumuladores em
+            double). Use apenas para a comparação antes/depois da Tabela II.
+
+    config EDGE_USE_MODEL
+        bool "Usar classificador int8 (requer main/model_data.h)"
+        default n
+
+endmenu

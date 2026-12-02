@@ -1,0 +1,766 @@
+{
+  "folders": [
+    {
+      "name": "ia376",
+      "path": "."
+    },
+    {
+      "name": "firmware",
+      "path": "firmware/edge_node"
+    }
+  ],
+  "settings": {
+    "python.defaultInterpreterPath": "${workspaceFolder:ia376}/.venv/bin/python",
+    "files.exclude": {
+      "**/__pycache__": true,
+      "dataset/**/*.csv": true,
+      "firmware/edge_node/build*": true,
+      "firmware/edge_node/managed_components": true
+    },
+    "search.exclude": {
+      "dataset": true,
+      "runs": true,
+      "rpi/images": true,
+      "firmware/edge_node/build*": true
+    },
+    "idf.currentSetup": "/home/cleverson/Documents/repos/IA376/.espressif/v6.0.2/esp-idf",
+    "idf.port": "/dev/serial/by-id/usb-1a86_USB_Single_Serial_5AC9046113-if00",
+    "idf.flashType": "UART",
+    "idf.buildPath": "${workspaceFolder:firmware}/build",
+    "C_Cpp.default.compileCommands": "${workspaceFolder:firmware}/build/compile_commands.json",
+    "C_Cpp.intelliSenseEngine": "default"
+  },
+  "tasks": {
+    "version": "2.0.0",
+    "tasks": [
+      {
+        "label": "DEMO: ligar tudo e rodar (MaFaulDa)",
+        "type": "shell",
+        "command": "bash",
+        "args": [
+          "-lc",
+          "bash tools/demo.sh mafaulda_replay"
+        ],
+        "options": {
+          "cwd": "${workspaceFolder:ia376}"
+        },
+        "problemMatcher": [],
+        "presentation": {
+          "panel": "dedicated",
+          "reveal": "always",
+          "clear": true
+        },
+        "detail": "L3 → L2 → L1 → L0, rodada de ~19 min e avaliação; Ctrl+C encerra antes"
+      },
+      {
+        "label": "DEMO: ligar tudo e rodar (sintético)",
+        "type": "shell",
+        "command": "bash",
+        "args": [
+          "-lc",
+          "bash tools/demo.sh demo"
+        ],
+        "options": {
+          "cwd": "${workspaceFolder:ia376}"
+        },
+        "problemMatcher": [],
+        "presentation": {
+          "panel": "dedicated",
+          "reveal": "always",
+          "clear": true
+        },
+        "detail": "cenário sintético com 4 falhas e causa comum (~29 min)"
+      },
+      {
+        "label": "DEMO: falhas ao vivo (MaFaulDa)",
+        "type": "shell",
+        "command": "bash",
+        "args": [
+          "-lc",
+          "bash tools/demo.sh ao_vivo"
+        ],
+        "options": {
+          "cwd": "${workspaceFolder:ia376}"
+        },
+        "problemMatcher": [],
+        "presentation": {
+          "panel": "dedicated",
+          "reveal": "always",
+          "clear": true
+        },
+        "detail": "cenário sintético com 4 falhas e causa comum (~29 min)"
+      },
+      {
+        "label": "DEMO: falhas ao vivo (sintético)",
+        "type": "shell",
+        "command": "bash",
+        "args": [
+          "-lc",
+          "bash tools/demo.sh ao_vivo_sintetico"
+        ],
+        "options": {
+          "cwd": "${workspaceFolder:ia376}"
+        },
+        "problemMatcher": [],
+        "presentation": {
+          "panel": "dedicated",
+          "reveal": "always",
+          "clear": true
+        },
+        "detail": "cenário sintético com 4 falhas e causa comum (~29 min)"
+      },
+      {
+        "label": "DEMO: só ligar (sem rodada)",
+        "type": "shell",
+        "command": "bash",
+        "args": [
+          "-lc",
+          "bash tools/demo.sh --so-ligar"
+        ],
+        "options": {
+          "cwd": "${workspaceFolder:ia376}"
+        },
+        "problemMatcher": [],
+        "presentation": {
+          "panel": "dedicated",
+          "reveal": "always",
+          "clear": true
+        },
+        "detail": "sobe L3 e L2, sincroniza o relógio e mostra o status das placas"
+      },
+      {
+        "label": "DEMO: desligar tudo (fim do dia)",
+        "type": "shell",
+        "command": "bash",
+        "args": [
+          "-lc",
+          "bash tools/demo.sh --desligar"
+        ],
+        "options": {
+          "cwd": "${workspaceFolder:ia376}"
+        },
+        "problemMatcher": [],
+        "presentation": {
+          "panel": "dedicated",
+          "reveal": "always",
+          "clear": true
+        },
+        "detail": "desliga o Pi com segurança (evita o modo de emergência) e para a nuvem"
+      },
+      {
+        "label": "DEMO: janela do L0 ao vivo",
+        "type": "shell",
+        "command": "bash",
+        "args": [
+          "-lc",
+          ".venv/bin/python -m tools.l0_view"
+        ],
+        "options": {
+          "cwd": "${workspaceFolder:ia376}"
+        },
+        "problemMatcher": [],
+        "presentation": {
+          "panel": "dedicated",
+          "reveal": "always",
+          "clear": true
+        },
+        "detail": "reamostragem e sinal enviado às placas (alternativa ao notebook)"
+      },
+      {
+        "label": "L2: acertar relógio do Pi",
+        "type": "shell",
+        "command": "bash",
+        "args": [
+          "-lc",
+          "python3 rpi/pi_clock.py && tail -5 rpi/clock.log"
+        ],
+        "options": {
+          "cwd": "${workspaceFolder:ia376}"
+        },
+        "problemMatcher": [],
+        "presentation": {
+          "panel": "dedicated",
+          "reveal": "always",
+          "clear": true
+        },
+        "detail": "mede o desvio (estilo NTP) e corrige; o laço automático roda a cada 2 min na sessão tmux rpi-clock"
+      },
+      {
+        "label": "L1: status das placas (MQTT)",
+        "type": "shell",
+        "command": "bash",
+        "args": [
+          "-lc",
+          ".venv/bin/python -m tools.node_reset --status"
+        ],
+        "options": {
+          "cwd": "${workspaceFolder:ia376}"
+        },
+        "problemMatcher": [],
+        "presentation": {
+          "panel": "dedicated",
+          "reveal": "always",
+          "clear": true
+        },
+        "detail": "firmware, modelo e uptime de cada placa"
+      },
+      {
+        "label": "L1: nova linha de base nas placas",
+        "type": "shell",
+        "command": "bash",
+        "args": [
+          "-lc",
+          ".venv/bin/python -m tools.node_reset"
+        ],
+        "options": {
+          "cwd": "${workspaceFolder:ia376}"
+        },
+        "problemMatcher": [],
+        "presentation": {
+          "panel": "dedicated",
+          "reveal": "always",
+          "clear": true
+        },
+        "detail": "as placas voltam a aprender o normal (sem regravar)"
+      },
+      {
+        "label": "L3: subir nuvem",
+        "type": "shell",
+        "command": "bash",
+        "args": [
+          "-lc",
+          "chmod -R a+rX infra plant rpi/fog rpi/mosquitto && cd infra && docker compose up -d --build --remove-orphans && docker compose ps"
+        ],
+        "options": {
+          "cwd": "${workspaceFolder:ia376}"
+        },
+        "problemMatcher": [],
+        "presentation": {
+          "panel": "dedicated",
+          "reveal": "always",
+          "clear": true
+        },
+        "detail": "Docker: broker da nuvem, ingestor, InfluxDB, Grafana, registro",
+        "group": "build"
+      },
+      {
+        "label": "L3: log do ingestor",
+        "type": "shell",
+        "command": "bash",
+        "args": [
+          "-lc",
+          "cd infra && docker compose logs -f --tail 20 cloud-ingest cloud-broker"
+        ],
+        "options": {
+          "cwd": "${workspaceFolder:ia376}"
+        },
+        "problemMatcher": [],
+        "presentation": {
+          "panel": "dedicated",
+          "reveal": "always",
+          "clear": true
+        }
+      },
+      {
+        "label": "L2: ligar rpi-fog",
+        "type": "shell",
+        "command": "bash",
+        "args": [
+          "-lc",
+          "bash rpi/l2.sh start"
+        ],
+        "options": {
+          "cwd": "${workspaceFolder:ia376}"
+        },
+        "problemMatcher": [],
+        "presentation": {
+          "panel": "dedicated",
+          "reveal": "always",
+          "clear": true
+        },
+        "detail": "VM arm64 numa sessão tmux (não depende do terminal)"
+      },
+      {
+        "label": "L2: console do Pi",
+        "type": "shell",
+        "command": "bash",
+        "args": [
+          "-lc",
+          "tmux attach -t rpi"
+        ],
+        "options": {
+          "cwd": "${workspaceFolder:ia376}"
+        },
+        "problemMatcher": [],
+        "presentation": {
+          "panel": "dedicated",
+          "reveal": "always",
+          "clear": true
+        },
+        "detail": "Ctrl-B D para sair sem desligar"
+      },
+      {
+        "label": "L2: implantar fog",
+        "type": "shell",
+        "command": "bash",
+        "args": [
+          "-lc",
+          "bash rpi/deploy_fog.sh"
+        ],
+        "options": {
+          "cwd": "${workspaceFolder:ia376}"
+        },
+        "problemMatcher": [],
+        "presentation": {
+          "panel": "dedicated",
+          "reveal": "always",
+          "clear": true
+        },
+        "detail": "copia rpi/fog, ponte, wan e configuração dos nós"
+      },
+      {
+        "label": "L2: estado (serviços e enlace)",
+        "type": "shell",
+        "command": "bash",
+        "args": [
+          "-lc",
+          "bash rpi/l2.sh status"
+        ],
+        "options": {
+          "cwd": "${workspaceFolder:ia376}"
+        },
+        "problemMatcher": [],
+        "presentation": {
+          "panel": "dedicated",
+          "reveal": "always",
+          "clear": true
+        }
+      },
+      {
+        "label": "L2: log do fog-service",
+        "type": "shell",
+        "command": "bash",
+        "args": [
+          "-lc",
+          "bash rpi/l2.sh log"
+        ],
+        "options": {
+          "cwd": "${workspaceFolder:ia376}"
+        },
+        "problemMatcher": [],
+        "presentation": {
+          "panel": "dedicated",
+          "reveal": "always",
+          "clear": true
+        }
+      },
+      {
+        "label": "L2: enlace com a nuvem FORA",
+        "type": "shell",
+        "command": "bash",
+        "args": [
+          "-lc",
+          "bash rpi/l2.sh wan-down"
+        ],
+        "options": {
+          "cwd": "${workspaceFolder:ia376}"
+        },
+        "problemMatcher": [],
+        "presentation": {
+          "panel": "dedicated",
+          "reveal": "always",
+          "clear": true
+        }
+      },
+      {
+        "label": "L2: enlace com a nuvem NORMAL",
+        "type": "shell",
+        "command": "bash",
+        "args": [
+          "-lc",
+          "bash rpi/l2.sh wan-up"
+        ],
+        "options": {
+          "cwd": "${workspaceFolder:ia376}"
+        },
+        "problemMatcher": [],
+        "presentation": {
+          "panel": "dedicated",
+          "reveal": "always",
+          "clear": true
+        }
+      },
+      {
+        "label": "L1 M1: compilar e gravar (ESP32)",
+        "type": "shell",
+        "command": "bash",
+        "args": [
+          "-lc",
+          "export IDF_TOOLS_PATH=$HOME/Documents/repos/IA376/.espressif; export IDF_PATH=$IDF_TOOLS_PATH/v6.0.2/esp-idf; . $IDF_PATH/export.sh >/dev/null && cd firmware/edge_node && idf.py -p /dev/serial/by-id/usb-1a86_USB_Single_Serial_5AC9046113-if00 build flash"
+        ],
+        "options": {
+          "cwd": "${workspaceFolder:ia376}"
+        },
+        "problemMatcher": [],
+        "presentation": {
+          "panel": "dedicated",
+          "reveal": "always",
+          "clear": true
+        },
+        "detail": "mantenha monitores e feeders fechados"
+      },
+      {
+        "label": "L1 M2: compilar e gravar (ESP32-S3)",
+        "type": "shell",
+        "command": "bash",
+        "args": [
+          "-lc",
+          "export IDF_TOOLS_PATH=$HOME/Documents/repos/IA376/.espressif; export IDF_PATH=$IDF_TOOLS_PATH/v6.0.2/esp-idf; . $IDF_PATH/export.sh >/dev/null && cd firmware/edge_node && idf.py -B build_s3 -D SDKCONFIG=sdkconfig.s3 -p /dev/serial/by-id/usb-1a86_USB_Single_Serial_5C85077290-if00 build flash"
+        ],
+        "options": {
+          "cwd": "${workspaceFolder:ia376}"
+        },
+        "problemMatcher": [],
+        "presentation": {
+          "panel": "dedicated",
+          "reveal": "always",
+          "clear": true
+        },
+        "detail": "pela porta COM do S3"
+      },
+      {
+        "label": "L1 M1: monitor",
+        "type": "shell",
+        "command": "bash",
+        "args": [
+          "-lc",
+          "export IDF_TOOLS_PATH=$HOME/Documents/repos/IA376/.espressif; export IDF_PATH=$IDF_TOOLS_PATH/v6.0.2/esp-idf; . $IDF_PATH/export.sh >/dev/null && cd firmware/edge_node && idf.py -p /dev/serial/by-id/usb-1a86_USB_Single_Serial_5AC9046113-if00 monitor"
+        ],
+        "options": {
+          "cwd": "${workspaceFolder:ia376}"
+        },
+        "problemMatcher": [],
+        "presentation": {
+          "panel": "dedicated",
+          "reveal": "always",
+          "clear": true
+        },
+        "detail": "divide a UART0 com o barramento: só com o feeder parado"
+      },
+      {
+        "label": "L1 M2: monitor (porta COM)",
+        "type": "shell",
+        "command": "bash",
+        "args": [
+          "-lc",
+          "export IDF_TOOLS_PATH=$HOME/Documents/repos/IA376/.espressif; export IDF_PATH=$IDF_TOOLS_PATH/v6.0.2/esp-idf; . $IDF_PATH/export.sh >/dev/null && cd firmware/edge_node && idf.py -B build_s3 -D SDKCONFIG=sdkconfig.s3 -p /dev/serial/by-id/usb-1a86_USB_Single_Serial_5C85077290-if00 monitor"
+        ],
+        "options": {
+          "cwd": "${workspaceFolder:ia376}"
+        },
+        "problemMatcher": [],
+        "presentation": {
+          "panel": "dedicated",
+          "reveal": "always",
+          "clear": true
+        },
+        "detail": "pode ficar aberto durante a rodada"
+      },
+      {
+        "label": "L1: sonda do barramento M1",
+        "type": "shell",
+        "command": "bash",
+        "args": [
+          "-lc",
+          ".venv/bin/python -m tools.link_probe --machine m1 --windows 6 --ep serial:/dev/serial/by-id/usb-1a86_USB_Single_Serial_5AC9046113-if00:2000000"
+        ],
+        "options": {
+          "cwd": "${workspaceFolder:ia376}"
+        },
+        "problemMatcher": [],
+        "presentation": {
+          "panel": "dedicated",
+          "reveal": "always",
+          "clear": true
+        }
+      },
+      {
+        "label": "L1: sonda do barramento M2",
+        "type": "shell",
+        "command": "bash",
+        "args": [
+          "-lc",
+          ".venv/bin/python -m tools.link_probe --machine m2 --windows 6 --ep serial:/dev/serial/by-id/usb-Espressif_USB_JTAG_serial_debug_unit_28:84:85:59:CE:78-if00:2000000"
+        ],
+        "options": {
+          "cwd": "${workspaceFolder:ia376}"
+        },
+        "problemMatcher": [],
+        "presentation": {
+          "panel": "dedicated",
+          "reveal": "always",
+          "clear": true
+        }
+      },
+      {
+        "label": "L0: rodada demo (sintético)",
+        "type": "shell",
+        "command": "bash",
+        "args": [
+          "-lc",
+          "bash plant/run.sh demo"
+        ],
+        "options": {
+          "cwd": "${workspaceFolder:ia376}"
+        },
+        "problemMatcher": [],
+        "presentation": {
+          "panel": "dedicated",
+          "reveal": "always",
+          "clear": true
+        },
+        "detail": "contêiner plant; Ctrl+C encerra"
+      },
+      {
+        "label": "L0: rodada MaFaulDa",
+        "type": "shell",
+        "command": "bash",
+        "args": [
+          "-lc",
+          "bash plant/run.sh mafaulda_replay"
+        ],
+        "options": {
+          "cwd": "${workspaceFolder:ia376}"
+        },
+        "problemMatcher": [],
+        "presentation": {
+          "panel": "dedicated",
+          "reveal": "always",
+          "clear": true
+        },
+        "detail": "contêiner plant; Ctrl+C encerra"
+      },
+      {
+        "label": "Avaliar última rodada",
+        "type": "shell",
+        "command": "bash",
+        "args": [
+          "-lc",
+          "RUN=$(ls -td runs/*/ | head -1); echo $RUN; .venv/bin/python -m tools.export_influx --run $RUN && .venv/bin/python -m sim.evaluate --run $RUN --node m1=$RUN/node_m1.csv --node m2=$RUN/node_m2.csv && .venv/bin/python -m tools.plot_timeline --run $RUN --node m1=$RUN/node_m1.csv --node m2=$RUN/node_m2.csv"
+        ],
+        "options": {
+          "cwd": "${workspaceFolder:ia376}"
+        },
+        "problemMatcher": [],
+        "presentation": {
+          "panel": "dedicated",
+          "reveal": "always",
+          "clear": true
+        },
+        "group": "test"
+      },
+      {
+        "label": "L2: fog-service em modo depuração (porta 5678)",
+        "type": "shell",
+        "command": "bash",
+        "args": [
+          "-lc",
+          "bash rpi/fog_debug.sh"
+        ],
+        "options": {
+          "cwd": "${workspaceFolder:ia376}"
+        },
+        "problemMatcher": [],
+        "detail": "para o serviço e espera o VS Code anexar (depois: L2: anexar ao fog-service no Pi)",
+        "presentation": {
+          "panel": "dedicated",
+          "reveal": "always",
+          "clear": true
+        }
+      },
+      {
+        "label": "L2: religar fog-service (fim da depuração)",
+        "type": "shell",
+        "command": "bash",
+        "args": [
+          "-lc",
+          "bash rpi/fog_resume.sh"
+        ],
+        "options": {
+          "cwd": "${workspaceFolder:ia376}"
+        },
+        "problemMatcher": [],
+        "detail": "volta o fog ao systemd",
+        "presentation": {
+          "panel": "dedicated",
+          "reveal": "always",
+          "clear": true
+        }
+      }
+    ]
+  },
+  "launch": {
+    "version": "0.2.0",
+    "configurations": [
+      {
+        "name": "L0: feeder demo (placas reais)",
+        "type": "debugpy",
+        "request": "launch",
+        "module": "sim.feeder",
+        "args": [
+          "--scenario",
+          "sim/scenarios/demo.json",
+          "--ep",
+          "m1=serial:/dev/serial/by-id/usb-1a86_USB_Single_Serial_5AC9046113-if00:2000000",
+          "--ep",
+          "m2=serial:/dev/serial/by-id/usb-Espressif_USB_JTAG_serial_debug_unit_28:84:85:59:CE:78-if00:2000000"
+        ],
+        "python": "${workspaceFolder:ia376}/.venv/bin/python",
+        "cwd": "${workspaceFolder:ia376}",
+        "console": "integratedTerminal",
+        "justMyCode": true
+      },
+      {
+        "name": "L0: feeder MaFaulDa (placas reais)",
+        "type": "debugpy",
+        "request": "launch",
+        "module": "sim.feeder",
+        "args": [
+          "--scenario",
+          "sim/scenarios/mafaulda_replay.json",
+          "--mafaulda",
+          "dataset",
+          "--ep",
+          "m1=serial:/dev/serial/by-id/usb-1a86_USB_Single_Serial_5AC9046113-if00:2000000",
+          "--ep",
+          "m2=serial:/dev/serial/by-id/usb-Espressif_USB_JTAG_serial_debug_unit_28:84:85:59:CE:78-if00:2000000"
+        ],
+        "python": "${workspaceFolder:ia376}/.venv/bin/python",
+        "cwd": "${workspaceFolder:ia376}",
+        "console": "integratedTerminal",
+        "justMyCode": true
+      },
+      {
+        "name": "SIL: feeder sem placas (TCP)",
+        "type": "debugpy",
+        "request": "launch",
+        "module": "sim.feeder",
+        "args": [
+          "--scenario",
+          "sim/scenarios/demo.json",
+          "--ep",
+          "m1=tcp:5001",
+          "--ep",
+          "m2=tcp:5002"
+        ],
+        "python": "${workspaceFolder:ia376}/.venv/bin/python",
+        "cwd": "${workspaceFolder:ia376}",
+        "console": "integratedTerminal",
+        "justMyCode": true
+      },
+      {
+        "name": "SIL: nó virtual m1",
+        "type": "debugpy",
+        "request": "launch",
+        "module": "sim.virtual_node",
+        "args": [
+          "--machine",
+          "m1",
+          "--feeder",
+          "localhost:5001",
+          "--mqtt",
+          "localhost",
+          "--log",
+          "runs/sil_m1.csv"
+        ],
+        "python": "${workspaceFolder:ia376}/.venv/bin/python",
+        "cwd": "${workspaceFolder:ia376}",
+        "console": "integratedTerminal",
+        "justMyCode": true
+      },
+      {
+        "name": "SIL: nó virtual m2",
+        "type": "debugpy",
+        "request": "launch",
+        "module": "sim.virtual_node",
+        "args": [
+          "--machine",
+          "m2",
+          "--feeder",
+          "localhost:5002",
+          "--mqtt",
+          "localhost",
+          "--log",
+          "runs/sil_m2.csv"
+        ],
+        "python": "${workspaceFolder:ia376}/.venv/bin/python",
+        "cwd": "${workspaceFolder:ia376}",
+        "console": "integratedTerminal",
+        "justMyCode": true
+      },
+      {
+        "name": "Avaliar rodada escolhida",
+        "type": "debugpy",
+        "request": "launch",
+        "module": "sim.evaluate",
+        "args": [
+          "--run",
+          "${input:run}",
+          "--node",
+          "m1=${input:run}/node_m1.csv",
+          "--node",
+          "m2=${input:run}/node_m2.csv"
+        ],
+        "python": "${workspaceFolder:ia376}/.venv/bin/python",
+        "cwd": "${workspaceFolder:ia376}",
+        "console": "integratedTerminal",
+        "justMyCode": true
+      },
+      {
+        "name": "L2: anexar ao fog-service no Pi",
+        "type": "debugpy",
+        "request": "attach",
+        "connect": {
+          "host": "localhost",
+          "port": 5678
+        },
+        "pathMappings": [
+          {
+            "localRoot": "${workspaceFolder:ia376}/rpi/fog",
+            "remoteRoot": "/opt/fog"
+          }
+        ],
+        "justMyCode": true
+      }
+    ],
+    "compounds": [
+      {
+        "name": "SIL completo (feeder + 2 nós virtuais)",
+        "configurations": [
+          "SIL: feeder sem placas (TCP)",
+          "SIL: nó virtual m1",
+          "SIL: nó virtual m2"
+        ],
+        "stopAll": true
+      }
+    ],
+    "inputs": [
+      {
+        "id": "run",
+        "type": "promptString",
+        "description": "pasta da rodada (ex.: runs/mafaulda_replay_20261122_130047)"
+      }
+    ]
+  },
+  "extensions": {
+    "recommendations": [
+      "espressif.esp-idf-extension",
+      "ms-vscode.cpptools",
+      "ms-python.python",
+      "ms-python.debugpy",
+      "ms-vscode-remote.remote-ssh",
+      "ms-azuretools.vscode-docker",
+      "ms-toolsai.jupyter"
+    ]
+  }
+}

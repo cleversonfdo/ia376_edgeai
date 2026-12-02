@@ -1,0 +1,105 @@
+{
+  "name": "mafaulda_replay",
+  "description": "Replay de dados reais do MaFaulDa (vibração e áudio reais; corrente sintética coerente com o tacômetro). M1 reproduz só a classe normal; M2 percorre normal -> desbalanceamento -> desalinhamento. fr_range restringe os arquivos a rotações entre 25 e 35 Hz (próximo do motor de 4 polos a 60 Hz).",
+  "machines": {
+    "m1": {
+      "seed": 11
+    },
+    "m2": {
+      "seed": 22
+    }
+  },
+  "initial": {
+    "running": true,
+    "load": 0.5,
+    "source": "mafaulda",
+    "class": "normal",
+    "fr_range": [
+      25,
+      35
+    ]
+  },
+  "events": [
+    {
+      "t": 0,
+      "machines": [
+        "m1",
+        "m2"
+      ],
+      "set": {
+        "source": "mafaulda",
+        "class": "normal",
+        "level": null
+      }
+    },
+    {
+      "t": 300,
+      "machines": [
+        "m2"
+      ],
+      "set": {
+        "class": "imbalance",
+        "level": "10g"
+      }
+    },
+    {
+      "t": 450,
+      "machines": [
+        "m2"
+      ],
+      "set": {
+        "class": "imbalance",
+        "level": "25g"
+      }
+    },
+    {
+      "t": 600,
+      "machines": [
+        "m2"
+      ],
+      "set": {
+        "class": "normal",
+        "level": null
+      }
+    },
+    {
+      "t": 700,
+      "machines": [
+        "m2"
+      ],
+      "set": {
+        "class": "horizontal-misalignment",
+        "level": "1.0mm"
+      }
+    },
+    {
+      "t": 850,
+      "machines": [
+        "m2"
+      ],
+      "set": {
+        "class": "vertical-misalignment",
+        "level": "1.27mm"
+      }
+    },
+    {
+      "t": 1000,
+      "machines": [
+        "m2"
+      ],
+      "set": {
+        "class": "normal",
+        "level": null
+      }
+    },
+    {
+      "t": 1100,
+      "machines": [
+        "m1",
+        "m2"
+      ],
+      "set": {},
+      "note": "fim"
+    }
+  ]
+}

@@ -1,0 +1,7 @@
+apiVersion: 1
+providers:
+  - name: ia376
+    folder: IA376
+    type: file
+    options:
+      path: /var/lib/grafana/dashboards

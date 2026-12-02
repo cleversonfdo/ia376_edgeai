@@ -1,0 +1,4 @@
+images/
+*.qcow2
+seed.img
+.ssh/

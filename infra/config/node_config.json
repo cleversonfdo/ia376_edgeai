@@ -1,0 +1,4 @@
+{
+  "m1": {"z_limit": 3.0, "persist_n": 3, "ema_alpha": 0.5, "release_n": 2, "cycle_s": 5},
+  "m2": {"z_limit": 3.0, "persist_n": 3, "ema_alpha": 0.5, "release_n": 2, "cycle_s": 5}
+}

@@ -1,0 +1,10 @@
+{
+  "name": "ao_vivo_sintetico",
+  "description": "Injeção de falhas ao vivo com o gerador sintético (severidade 0..1). As duas máquinas giram normais por tempo indeterminado; as falhas entram só quando pedidas pelo terminal (python -m tools.falha ...). Encerrar com Ctrl+C.",
+  "machines": {"m1": {"seed": 11}, "m2": {"seed": 22}},
+  "initial": {"running": true, "load": 0.6},
+  "events": [
+    {"t": 0, "machines": ["m1", "m2"], "set": {"running": true, "load": 0.6},
+     "note": "linha de base (20 ciclos, ~1,5 min); depois disso, injetar com tools/falha.py"}
+  ]
+}

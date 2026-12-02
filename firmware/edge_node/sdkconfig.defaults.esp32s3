@@ -1,0 +1,13 @@
+# ESP32-S3 N16R8: 16 MB de flash, 8 MB de PSRAM octal
+CONFIG_ESPTOOLPY_FLASHSIZE_16MB=y
+# PSRAM desligada: o firmware aloca tudo na RAM interna (comparação justa com
+# o ESP32) e, com a PSRAM octal ligada, o app travava logo após
+# "cpu_start: Multicore app" (reinício pelo watchdog do bootloader em ~9 s).
+# CONFIG_SPIRAM is not set
+# console (logs) no conector COM/UART; o conector USB nativo fica livre para os dados
+CONFIG_ESP_CONSOLE_UART_DEFAULT=y
+CONFIG_ESP_CONSOLE_SECONDARY_NONE=y
+CONFIG_ESP_CONSOLE_UART_BAUDRATE=115200
+CONFIG_LOG_DEFAULT_LEVEL_INFO=y
+CONFIG_EDGE_SENSOR_LINK_USB_JTAG=y
+CONFIG_EDGE_MACHINE_ID="m2"

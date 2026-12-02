@@ -1,0 +1,29 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "parar fog-service (systemd)",
+      "type": "shell",
+      "command": "sudo systemctl stop fog-service",
+      "problemMatcher": []
+    },
+    {
+      "label": "religar fog-service (systemd)",
+      "type": "shell",
+      "command": "sudo systemctl start fog-service",
+      "problemMatcher": []
+    },
+    {
+      "label": "log do fog-service",
+      "type": "shell",
+      "command": "sudo journalctl -fu fog-service",
+      "problemMatcher": []
+    },
+    {
+      "label": "estado do enlace",
+      "type": "shell",
+      "command": "wan status",
+      "problemMatcher": []
+    }
+  ]
+}

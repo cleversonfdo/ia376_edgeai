@@ -1,0 +1,23 @@
+{
+  "name": "demo",
+  "description": "Roteiro da demonstração (~28 min com ciclo de 5 s). M1 fica saudável (controle); M2 recebe as falhas. Mudança de carga (operação normal) e vibração externa pela base (causa comum) atingem as duas máquinas. Cada falha termina com uma parada de manutenção, como na prática (o reparo exige parar o motor).",
+  "machines": {"m1": {"seed": 11}, "m2": {"seed": 22}},
+  "initial": {"running": true, "load": 0.6},
+  "events": [
+    {"t": 0,    "machines": ["m1", "m2"], "set": {"running": true, "load": 0.6}, "note": "linha de base (20 ciclos)"},
+    {"t": 200,  "machines": ["m1", "m2"], "set": {"load": 0.9}, "note": "aumento de carga: operação normal, não deve alarmar"},
+    {"t": 320,  "machines": ["m1", "m2"], "set": {"load": 0.6}},
+    {"t": 380,  "machines": ["m1", "m2"], "set": {"ext_vib": 2.0, "ext_hz": 24.0}, "note": "vibração externa pela base: causa comum"},
+    {"t": 500,  "machines": ["m1", "m2"], "set": {"ext_vib": 0.0}},
+    {"t": 560,  "machines": ["m2"], "ramp": {"unbalance": [0.0, 0.5]}, "dur": 300, "note": "desbalanceamento crescente"},
+    {"t": 960,  "machines": ["m2"], "set": {"running": false, "unbalance": 0.0}, "note": "parada de manutenção"},
+    {"t": 1020, "machines": ["m2"], "set": {"running": true, "misalignment": 0.4}, "note": "desalinhamento"},
+    {"t": 1200, "machines": ["m2"], "set": {"running": false, "misalignment": 0.0}, "note": "parada de manutenção"},
+    {"t": 1260, "machines": ["m2"], "set": {"running": true, "looseness": 0.4}, "note": "folga"},
+    {"t": 1420, "machines": ["m2"], "set": {"running": false, "looseness": 0.0}, "note": "parada de manutenção"},
+    {"t": 1480, "machines": ["m2"], "set": {"running": true}},
+    {"t": 1560, "machines": ["m1", "m2"], "set": {"running": false}, "note": "fim de turno: as duas param (context-awareness)"},
+    {"t": 1640, "machines": ["m1", "m2"], "set": {"running": true}},
+    {"t": 1700, "machines": ["m1", "m2"], "set": {}, "note": "fim"}
+  ]
+}
